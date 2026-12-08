@@ -1,0 +1,26 @@
+services:
+  messaging:
+    build: .
+    image: rusydianaabdullah/larus-messaging:latest
+    container_name: larus-messaging
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/messaging.db
+    volumes:
+      - ./data:/data
+    # Bound to localhost only: put your reverse proxy (nginx/Caddy/Traefik) in front for HTTPS.
+    # For Traefik on Docker, copy compose.override.example.yml to compose.override.yml.
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

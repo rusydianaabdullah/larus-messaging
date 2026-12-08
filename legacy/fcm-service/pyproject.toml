@@ -1,0 +1,23 @@
+[project]
+name = "larus"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+
+[tool.uv.workspace]
+members = ["app"]
+
+[tool.ruff]
+indent-width = 2
+line-length = 200
+
+[tool.ruff.lint]
+ignore = ["E501", "E701", "E722", "B904", "E402", "B008", "SIM113"]  # 👈 fully hide these rules
+select = [
+    "E",     # pycodestyle (minus ignored ones)
+    "F",     # Pyflakes
+    "UP",    # pyupgrade
+    "B",     # flake8-bugbear
+    "SIM",   # flake8-simplify
+    "I",     # isort
+]

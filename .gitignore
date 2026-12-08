@@ -1,0 +1,8 @@
+.env
+data/
+compose.override.yml
+node_modules/
+server/target/
+server/dist/*
+!server/dist/.gitkeep
+*.json.key

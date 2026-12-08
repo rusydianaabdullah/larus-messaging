@@ -1,0 +1,16 @@
+# Traefik on Docker: cp compose.override.example.yml compose.override.yml and set your host name.
+services:
+  messaging:
+    ports: !reset []
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.messaging.rule=Host(`ws.larus.id`)
+      - traefik.http.routers.messaging.entrypoints=websecure
+      - traefik.http.routers.messaging.tls.certresolver=le
+      - traefik.http.services.messaging.loadbalancer.server.port=8080
+
+networks:
+  proxy:
+    external: true

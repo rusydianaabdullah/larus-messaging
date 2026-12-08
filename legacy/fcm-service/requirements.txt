@@ -1,0 +1,6 @@
+fastapi==0.135.2
+pydantic==2.10.2
+pydantic-core==2.27.1
+typing-extensions==4.12.2
+uvicorn==0.42.0
+firebase-admin==6.6.0
