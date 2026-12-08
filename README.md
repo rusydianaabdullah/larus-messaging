@@ -38,14 +38,61 @@ for 15 minutes.
 
 ## Quick start
 
+No need to clone the repository. Create a folder with two files:
+
 ```bash
 mkdir larus-messaging && cd larus-messaging
-# compose.yml and .env.example from this repo; fill DB_KEY / SECRET_KEY with: openssl rand -hex 32
-cp .env.example .env
-mkdir -p data && sudo chown 65532:65532 data
+```
+
+**`compose.yml`**
+
+```yaml
+services:
+  messaging:
+    image: rusydianaabdullah/larus-messaging:latest
+    container_name: larus-messaging
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/messaging.db
+    volumes:
+      - ./data:/data
+    # Bound to localhost only: put your reverse proxy (nginx/Caddy/Traefik) in front for HTTPS.
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+```
+
+**`.env`** (generate `DB_KEY` and `SECRET_KEY` with `openssl rand -hex 32`)
+
+```bash
+APP_URL=https://ws.example.com
+DB_KEY=<64 hex characters>        # SQLCipher key — back it up separately!
+SECRET_KEY=<64 hex characters>
+ROOT_USERNAME=admin
+ALLOWED_ORIGINS=*                 # or a comma-separated list of browser origins
+```
+
+Start it:
+
+```bash
+mkdir -p data && sudo chown 65532:65532 data   # the container runs as non-root user 65532
 docker compose up -d
 docker compose logs messaging     # copy the FIRST-TIME SETUP code
 ```
+
+Open the site, choose **First-time setup**, then add clients in **Admin** and your
+Firebase service-account JSON in **Admin › Firebase projects**.
 
 Image: `rusydianaabdullah/larus-messaging` on Docker Hub.
 
