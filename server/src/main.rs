@@ -157,7 +157,8 @@ fn routes(app: AppState) -> Router {
                 .allow_methods([axum::http::Method::GET, axum::http::Method::POST, axum::http::Method::OPTIONS])
                 .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
                 .max_age(Duration::from_secs(86400)),
-        );
+        )
+        .layer(middleware::from_fn_with_state(app.clone(), access_log));
     Router::new()
         .route("/api/health", get(|| async { axum::Json(serde_json::json!({ "ok": true })) }))
         .route("/api/auth/status", get(auth::status))
@@ -186,6 +187,20 @@ fn routes(app: AppState) -> Router {
         .fallback(static_file)
         .layer(DefaultBodyLimit::max(util::MAX_BODY))
         .with_state(app)
+}
+
+/// Uvicorn-style access line on stdout for the public endpoints, as the old Python services
+/// printed: `INFO:     1.2.3.4:0 - "POST /notify HTTP/1.1" 200 OK`. Outermost layer, so CORS
+/// preflights are logged too, as they were.
+async fn access_log(axum::extract::State(app): axum::extract::State<AppState>, req: Request, next: Next) -> Response {
+    use axum::extract::FromRequestParts;
+    let (mut parts, body) = req.into_parts();
+    let ip = util::ClientIp::from_request_parts(&mut parts, &app).await.map(|c| c.0).unwrap_or_default();
+    let line = format!("{} {} {:?}", parts.method, parts.uri.path(), parts.version);
+    let res = next.run(Request::from_parts(parts, body)).await;
+    let st = res.status();
+    println!("INFO:     {ip}:0 - \"{line}\" {} {}", st.as_u16(), st.canonical_reason().unwrap_or(""));
+    res
 }
 
 /// Ctrl-C or `docker stop` (SIGTERM): flush the buffered analytics, then stop.
